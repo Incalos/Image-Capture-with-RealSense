@@ -1,103 +1,92 @@
-# Intel RealSense 采图程序
+# Intel RealSense 图像采集程序
 
-本项目主要关于使用 **Intel RealSense** 相机采集RGB图像、深度图像、伪彩色化的深度图像以及.npy格式保存的深度数据。
+> **中文文档**: README_CN.md | **English Documentation**: [README.md](./README.md)
 
-采集到的图像可适用于制作目标检测、实例分割、语义分割等算法的自定义数据集。其中，目标检测YOLO算法的自定义数据集制作具体可参考 [YOLO-Datasets-And-Training-Methods](https://github.com/Incalos/YOLO-Datasets-And-Training-Methods)。
+使用 Intel RealSense 相机采集彩色图像及与其对齐的深度数据。每帧保存一张彩色图像、一张深度图、一张伪彩色深度图，以及一个 NumPy 深度数组。采集的图像可用于制作目标检测、实例分割或语义分割的自定义数据集。YOLO 数据集制作和模型训练可参考 [YOLO-Datasets-and-Training-Methods](https://github.com/Incalos/YOLO-Datasets-and-Training-Methods)。
 
-若要以类似于 **pyrealsnese2** 库的方式读取RGB图像以及深度图像，本项目提供了相应的接口 **Dataloader.py**。
+## 1. 采集图像
 
-若要进行对采集到的数据批量修改文件名，可以使用 **Rename.py**。
+在仓库根目录安装 Python 依赖。SDK 安装和平台支持信息见 [RealSense Python 封装文档](https://github.com/realsenseai/librealsense/blob/master/wrappers/python/readme.md)。
 
-## 1. 采图 ( RealsenseColorImage.py )
-
-### (1) 操作步骤
-
-* 将RealSense相机通过数据线连接到电脑上。
-
-* 打开终端，在终端里输入以下命令，运行 **RealsenseColorImage.py**。具体参数含义请向后浏览。
-
-   ```shell
-   python RealsenseColorImage.py --image_format 0 --mode 0 --image_width 640 --image_height 480 --fps 30
-   ```
-
-* 如果设置了 **mode** 为0，则为自动保存模式。若要开始，请使用英文输入法点击键盘的 **_S_** 键；若要中途暂停，则点击键盘的 **_W_** 键。
-
-* 如果设置了 **mode** 为1，则为手动保存模式。如果实时展示的图片中有想要保存的，请使用英文输入法点击键盘的 **_S_** 键保存。 
-
-* 如果想要结束程序的运行，请使用英文输入法点击键盘的 **_Q_** 键结束程序。
-
-### (2) 命令行中的参数说明
-
-* **path** : `所有图片保存的根目录，如果此参数为空字符串，则将采集到的图片保存在当前目录下，以本地时间命名文件夹。若不为空，则在提供的路径内保存。如果提供的路径内已经有了之前保存的数据，则支持向后添加。`
-* **mode** : `拍照模式，0表示自动保存，1表示手动保存`
-* **image_format** : `图片保存的格式，0表示保存为.jpg格式，1表示保存为.png格式`
-* **image_width** : `图片的宽度，此处建议选择像素大小为1280或者640`
-* **image_height** : `图片的高度，此处建议选择像素大小为720或者480`
-* **fps** : `相机拍摄的帧率`
-
-### (3) 结果保存格式
-
-在程序运行结束后，不同的图片将会保存在以下的目录结构中。
-
-```
-Year_Month_Day_Hour_Minute_Second/
-   |——————DepthColorImages/
-   |        └——————1.jpg
-   |        └——————2.jpg  
-   |        └——————3.jpg
-   |        └——————...
-   |——————DepthImages/
-   |        └——————1.jpg
-   |        └——————2.jpg 
-   |        └——————3.jpg
-   |        └——————...
-   |——————DepthNpy/
-   |        └——————1.npy
-   |        └——————2.npy 
-   |        └——————3.npy
-   |        └——————...
-   |——————images/
-   |        └——————1.jpg
-   |        └——————2.jpg  
-   |        └——————3.jpg
-   |        └——————...
-   └——————intrinsics.json
+```shell
+python -m pip install numpy opencv-python pyrealsense2
 ```
 
-* **Year_Month_Day_Hour_Minute_Second** : `结果保存的根目录文件夹，使用本地时间命名`
-* **DepthColorImages** : `伪彩色化深度图像的保存位置`
-* **DepthImages** : `深度图像的保存位置`
-* **DepthNpy** : `以.npy格式保存的深度数据`
-* **images** : `RGB图像的保存位置`
-* **intrinsics.json** : `当前状态下获取到的相机的参数`
+连接相机后，运行 [Realsense.py](Realsense.py)。
 
-## 2. 数据读取 ( Dataloader.py )
+```shell
+python Realsense.py --image_format 0 --mode 0 --image_width 640 --image_height 480 --fps 30
+```
 
-**Dataloader.py** 用于数据读取，读取结果与 **pyrealsense2** 一致，使用示例如下。
+将焦点切换到预览窗口后，使用以下按键。
+
+| 模式 | 开始或保存 | 暂停 | 退出 |
+| --- | --- | --- | --- |
+| 自动保存（`--mode 0`） | **S** 开始或恢复连续保存 | **W** | **Q** |
+| 手动保存（`--mode 1`） | **S** 保存当前帧 | — | **Q** |
+
+### 采集参数
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `--path` | 空字符串 | 输出目录。省略时，在当前工作目录下创建以本地时间命名的目录。指定新目录时，其父目录须已存在。要接续采集，请指定已有的采集目录，新帧将从 `images/` 中的最大编号继续编号。 |
+| `--mode` | `0` | `0` 为自动保存，`1` 为手动保存。 |
+| `--image_format` | `0` | `0` 为 JPEG（`.jpg`），`1` 为 PNG（`.png`）。 |
+| `--image_width` | `1280` | 彩色流和深度流的宽度，单位为像素。请选择相机支持的分辨率和帧率组合，例如 `640 × 480`、`30` FPS。 |
+| `--image_height` | `720` | 彩色流和深度流的高度，单位为像素。 |
+| `--fps` | `30` | 彩色流和深度流的帧率。 |
+
+### 输出目录
+
+默认目录名采用 `YYYY_MM_DD_HH_MM_SS` 格式。编号相同的文件对应同一帧。下例使用 JPEG 格式。
+
+```text
+YYYY_MM_DD_HH_MM_SS/
+├── images/
+│   └── 1.jpg
+├── DepthImages/
+│   └── 1.jpg
+├── DepthColorImages/
+│   └── 1.jpg
+├── DepthNpy/
+│   └── 1.npy
+└── intrinsics.json
+```
+
+| 输出 | 内容 |
+| --- | --- |
+| `images/` | 彩色图像。 |
+| `DepthImages/` | 与彩色图像对齐的深度图，以 JPEG 或 PNG 格式保存。 |
+| `DepthColorImages/` | 用于可视化的伪彩色深度图。 |
+| `DepthNpy/` | 对齐后的深度数组，以 `float32` 保存，单位为毫米。需要进行深度测量时，请读取这些数组。 |
+| `intrinsics.json` | 彩色相机内参、图像尺寸和深度比例系数。该系数表示每个原始深度单位对应的米数。 |
+
+## 2. 读取已保存的帧
+
+[Dataloader.py](Dataloader.py) 按帧号配对彩色图像和 NumPy 深度数组。在仓库根目录运行下例即可读取随仓库提供的[采集样例](2023_04_12_09_41_25)。离线读取需要 NumPy 和 OpenCV。
 
 ```python
 from Dataloader import LoadImages
 
-path = '2023_03_28_20_14_30'
-dataset = LoadImages(path)
-for data in dataset:
-  color_image, depthimage, inintrinsics = data
-  fx, fy, ppx, ppy = inintrinsics.fx, inintrinsics.fy, inintrinsics.ppx, inintrinsics.ppy
+dataset = LoadImages("2023_04_12_09_41_25")
+for color_image, depth_image, intrinsics in dataset:
+    fx, fy = intrinsics.fx, intrinsics.fy
+    ppx, ppy = intrinsics.ppx, intrinsics.ppy
 ```
 
-其中传递的参数 **path** 为 **RealsenseColorImage.py** 生成的数据集根目录名。
+向 `LoadImages` 传入包含 `images/`、`DepthNpy/` 和 `intrinsics.json` 的采集目录。每次迭代返回一张 BGR 彩色图像、一个换算为原始深度单位的数组，以及一个相机内参对象。若要将返回的深度值换算为米，请乘以 `intrinsics.depth_scale`。
 
-返回值包括RGB图像、深度图像以及相机参数。
+## 3. 批量重编号
 
-## 3. 文件名批量修改 ( Rename.py )
-
-打开终端，输入以下命令。对于其中的参数 **annotations** 要求数据集中包含有标签文件，详细可见链接 [YOLO-Datasets-And-Training-Methods](https://github.com/Incalos/YOLO-Datasets-And-Training-Methods)。
+在 Windows 上，[Renumber.py](Renumber.py) 会直接修改四类采集文件的名称。请使用四个子目录中各帧编号一一对应的采集目录。下例将 JPEG 数据集的帧号从 `1` 开始重新编号。
 
 ```shell
-python Rename.py --path 2023_03_28_20_14_30 --firstnum 1 --image_format 0 --annotations False
+python Renumber.py --path my_capture --firstnum 1 --image_format 0
 ```
 
-* **path** : `要修改的数据集的根目录名`
-* **firstnum** : `第一个文件名要修改成的名称，这里全部以数字命名`
-* **image_format** : `数据集中图片的格式，0表示.jpg格式，1表示.png格式`
-* **annotations** : `是否修改标注好的标签文件`
+| 参数 | 说明 |
+| --- | --- |
+| `--path` | 要修改的采集目录。请将 `my_capture` 替换为实际目录。 |
+| `--firstnum` | 重编号后的起始帧号。 |
+| `--image_format` | 现有图像的格式。JPEG 使用 `0`，PNG 使用 `1`。 |
+| `--annotations True` | 同时重编号对应的 `Annotations/<帧号>.xml` 文件。省略此参数即可跳过标注文件。 |
